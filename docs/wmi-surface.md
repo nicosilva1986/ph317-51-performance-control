@@ -69,10 +69,31 @@ bits 22–23  GPU mode (2-bit field)
 | **CURVE** | `0x00C30009` | bitmap `0x0009` + CPU mode 3 (`<< 16`) + GPU mode 3 (`<< 22`) |
 
 Mode 3 is CUSTOM. It is what makes `SetGamingFanSpeed` carry a real percentage
-instead of the fixed 100 % that MAX writes. **The `0x00C30009` payload and the
-mode-3 readback have not been exercised on the reference machine yet**; the
-controller keeps the proportional band behind `curveEnabled`, which ships false,
-until they are. Do not assume they are validated because the code exists.
+instead of the fixed 100 % that MAX writes. On 2026-12-29, `0x00C30009` and
+mode-3 readback (`0x0300`) were validated on the reference PH317-51 (BIOS
+V1.22): see
+[`evidence/benchmarks/2026-12-29-custom-fan-curve-sweep.json`](../evidence/benchmarks/2026-12-29-custom-fan-curve-sweep.json).
+
+Measured steady-state curve (`CUSTOM` mode 3, 9 s settle per step):
+
+| Commanded % | CPU RPM | GPU RPM | Notes |
+|---:|---:|---:|---|
+| `AUTO` (66 °C) | 2941 | 2912 | baseline |
+| 50 % | 3750 | 4285 | GPU still settling down from EC quirk spike |
+| 60 % | 4411 | 4411 | smooth floor for Stage 1 |
+| 65 % | 4761 | 4687 | linear |
+| 70 % | 5000 | 5000 | linear |
+| 75 % | 5357 | 5263 | linear |
+| 80 % | 5660 | 5555 | linear |
+| 85 % | 5882 | 5882 | linear |
+| 90 % | 6122 | 6122 | saturates at mechanical MAX (same as `MAX` 100 %) |
+
+**Observed EC quirk (`AUTO` → `CUSTOM`):** when switching from `AUTO` to
+`CUSTOM`, the EC briefly applies whatever speed was previously stored in its
+speed register (which defaults to 100 % after `MAX`) before the subsequent
+`SetGamingFanSpeed` call takes effect. Preloading a low percentage (e.g.
+50 %) before switching back from `CUSTOM` to `AUTO` avoids that transient
+spike on the next entry into `CUSTOM`.
 
 Success condition: method `gmOutput` status field is `0`.
 
@@ -88,6 +109,7 @@ Observed compact returns on the reference firmware:
 |---:|---|
 | `256` (`0x0100`) | AUTO |
 | `512` (`0x0200`) | MAX |
+| `768` (`0x0300`) | CUSTOM |
 
 CPU mode decode used by the controller:
 
