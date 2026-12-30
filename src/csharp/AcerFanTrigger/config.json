@@ -3,6 +3,8 @@
   "emaTauSeconds": 5,
   "slopeWindowSeconds": 8,
   "coolingSlopeSuppressCps": -0.35,
+  "warmingSlopeExitSuppressCps": 0.25,
+  "exitMaxRawAboveOffsetC": 3,
   "enterSamples": 3,
   "exitSamples": 4,
   "minHoldSeconds": 25,

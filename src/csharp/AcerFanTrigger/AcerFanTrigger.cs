@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Management;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -37,6 +38,8 @@ namespace AcerFanTrigger
         public double EmaTauSeconds = 5.0;
         public double SlopeWindowSeconds = 8.0;
         public double CoolingSlopeSuppressCps = -0.35;
+        public double WarmingSlopeExitSuppressCps = 0.25;
+        public int ExitMaxRawAboveOffsetC = 3;
         public int EnterSamples = 3;
         public int ExitSamples = 4;
         public int MinHoldSeconds = 25;
@@ -76,6 +79,8 @@ namespace AcerFanTrigger
             cfg.EmaTauSeconds = ReadStrictDouble(json, "emaTauSeconds", cfg.EmaTauSeconds, 0.5, 60.0);
             cfg.SlopeWindowSeconds = ReadStrictDouble(json, "slopeWindowSeconds", cfg.SlopeWindowSeconds, 2.0, 60.0);
             cfg.CoolingSlopeSuppressCps = ReadStrictDouble(json, "coolingSlopeSuppressCps", cfg.CoolingSlopeSuppressCps, -10.0, 0.0);
+            cfg.WarmingSlopeExitSuppressCps = ReadStrictDouble(json, "warmingSlopeExitSuppressCps", cfg.WarmingSlopeExitSuppressCps, 0.0, 10.0);
+            cfg.ExitMaxRawAboveOffsetC = ReadStrictInt(json, "exitMaxRawAboveOffsetC", cfg.ExitMaxRawAboveOffsetC, 0, 15);
             cfg.EnterSamples = ReadStrictInt(json, "enterSamples", cfg.EnterSamples, 1, 20);
             cfg.ExitSamples = ReadStrictInt(json, "exitSamples", cfg.ExitSamples, 1, 30);
             cfg.MinHoldSeconds = ReadStrictInt(json, "minHoldSeconds", cfg.MinHoldSeconds, 5, 300);
@@ -181,6 +186,8 @@ namespace AcerFanTrigger
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"emaTauSeconds\": {0:0.##},\n", EmaTauSeconds);
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"slopeWindowSeconds\": {0:0.##},\n", SlopeWindowSeconds);
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"coolingSlopeSuppressCps\": {0:0.##},\n", CoolingSlopeSuppressCps);
+            sb.AppendFormat(CultureInfo.InvariantCulture, "  \"warmingSlopeExitSuppressCps\": {0:0.##},\n", WarmingSlopeExitSuppressCps);
+            sb.AppendFormat(CultureInfo.InvariantCulture, "  \"exitMaxRawAboveOffsetC\": {0},\n", ExitMaxRawAboveOffsetC);
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"enterSamples\": {0},\n", EnterSamples);
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"exitSamples\": {0},\n", ExitSamples);
             sb.AppendFormat(CultureInfo.InvariantCulture, "  \"minHoldSeconds\": {0},\n", MinHoldSeconds);
@@ -215,6 +222,7 @@ namespace AcerFanTrigger
         public int FirmwareMode; // 1 = AUTO, 2 = MAX, 3 = CUSTOM
         public int TargetCpuPct;
         public int TargetGpuPct;
+        public int CpuLoadPct;
         public double ReadMicroseconds;
         public bool Valid;
 
@@ -481,6 +489,16 @@ namespace AcerFanTrigger
 
                 if (_emaTempC <= effectiveExit && (s.GpuTempC == 0 || s.GpuTempC <= effectiveExit))
                 {
+                    if (_slopeCps > _cfg.WarmingSlopeExitSuppressCps)
+                    {
+                        _coolSamples = 0;
+                        return MakeDecision(TriggerAction.None, _stageIndex, "steady_warming_exit_slope");
+                    }
+                    if (peak > (effectiveExit + _cfg.ExitMaxRawAboveOffsetC))
+                    {
+                        _coolSamples = 0;
+                        return MakeDecision(TriggerAction.None, _stageIndex, "steady_raw_above_exit");
+                    }
                     _coolSamples++;
                     if (_coolSamples >= _cfg.ExitSamples)
                     {
@@ -580,6 +598,11 @@ namespace AcerFanTrigger
             }
         }
 
+        private static int ReadCpuLoadPctSafe()
+        {
+            try { return Program.SampleCpuLoadPct(); } catch { return -1; }
+        }
+
         public SensorSample ReadFast(bool includeExtended)
         {
             if (_instance == null) Connect();
@@ -592,6 +615,7 @@ namespace AcerFanTrigger
             int mode = includeExtended ? ReadFanMode() : 0;
             int tcpu = includeExtended ? ReadFanSpeedPercent(0x01U) : 0;
             int tgpu = includeExtended ? ReadFanSpeedPercent(0x04U) : 0;
+            int loadPct = includeExtended ? ReadCpuLoadPctSafe() : -1;
             long t1 = Stopwatch.GetTimestamp();
 
             var s = new SensorSample();
@@ -603,6 +627,7 @@ namespace AcerFanTrigger
             s.FirmwareMode = mode;
             s.TargetCpuPct = tcpu;
             s.TargetGpuPct = tgpu;
+            s.CpuLoadPct = loadPct;
             s.ReadMicroseconds = ((t1 - t0) * 1000000.0) / Stopwatch.Frequency;
             s.Valid = (cpu >= 15 && cpu <= 110) && (gpu == 0 || (gpu >= 15 && gpu <= 110));
             return s;
@@ -928,6 +953,57 @@ namespace AcerFanTrigger
     {
         private const string DefaultDir = @"C:\ProgramData\AcerFanTrigger";
 
+        private static readonly CpuLoadSampler _cpuLoad = new CpuLoadSampler();
+
+        private sealed class CpuLoadSampler
+        {
+            [StructLayout(LayoutKind.Sequential)]
+            private struct FILETIME
+            {
+                public uint dwLowDateTime;
+                public uint dwHighDateTime;
+                public ulong ToUInt64() { return ((ulong)dwHighDateTime << 32) | dwLowDateTime; }
+            }
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            private static extern bool GetSystemTimes(out FILETIME idleTime, out FILETIME kernelTime, out FILETIME userTime);
+
+            private bool _initialized;
+            private ulong _prevIdle;
+            private ulong _prevKernel;
+            private ulong _prevUser;
+
+            public int Sample()
+            {
+                FILETIME idle, kernel, user;
+                if (!GetSystemTimes(out idle, out kernel, out user)) return -1;
+                ulong i = idle.ToUInt64();
+                ulong k = kernel.ToUInt64();
+                ulong u = user.ToUInt64();
+                if (!_initialized)
+                {
+                    _initialized = true;
+                    _prevIdle = i; _prevKernel = k; _prevUser = u;
+                    return -1;
+                }
+                ulong dIdle = i - _prevIdle;
+                ulong dKernel = k - _prevKernel;
+                ulong dUser = u - _prevUser;
+                _prevIdle = i; _prevKernel = k; _prevUser = u;
+                ulong total = dKernel + dUser;
+                if (total == 0) return -1;
+                double busy = (double)(total - dIdle) * 100.0 / (double)total;
+                if (busy < 0.0) busy = 0.0;
+                if (busy > 100.0) busy = 100.0;
+                return (int)Math.Round(busy);
+            }
+        }
+
+        public static int SampleCpuLoadPct()
+        {
+            return _cpuLoad.Sample();
+        }
+
         public static string FormatTransitionLine(DateTimeOffset utc, string state, int targetPct, string reason, SensorSample s, double emaC, double slopeCps)
         {
             return string.Format(CultureInfo.InvariantCulture,
@@ -939,8 +1015,9 @@ namespace AcerFanTrigger
         public static string FormatTelemetryLine(DateTimeOffset utc, string state, int stageIndex, int targetPct, SensorSample s, double emaC, double slopeCps)
         {
             return string.Format(CultureInfo.InvariantCulture,
-                "{{\"utc\":\"{0}\",\"state\":\"{1}\",\"stage\":{2},\"targetPct\":{3},\"cpuC\":{4},\"gpuC\":{5},\"sysC\":{6},\"emaC\":{7:0.0},\"slopeCps\":{8:0.00},\"cpuRpm\":{9},\"gpuRpm\":{10},\"firmwareMode\":{11}" + "}}",
+                "{{\"utc\":\"{0}\",\"state\":\"{1}\",\"stage\":{2},\"targetPct\":{3},\"targetCpuPct\":{4},\"targetGpuPct\":{5},\"cpuLoadPct\":{6},\"cpuC\":{7},\"gpuC\":{8},\"sysC\":{9},\"emaC\":{10:0.0},\"slopeCps\":{11:0.00},\"cpuRpm\":{12},\"gpuRpm\":{13},\"firmwareMode\":{14}" + "}}",
                 utc.ToString("o", CultureInfo.InvariantCulture), state, stageIndex, targetPct,
+                s.TargetCpuPct, s.TargetGpuPct, s.CpuLoadPct,
                 s.CpuTempC, s.GpuTempC, s.SysTempC, emaC, slopeCps, s.CpuFanRpm, s.GpuFanRpm, s.FirmwareMode);
         }
 
@@ -1077,9 +1154,27 @@ namespace AcerFanTrigger
             string tr = FormatTransitionLine(DateTimeOffset.UtcNow, "CUSTOM_60", 60, "test", sSample, 65.2, -0.15);
             string tl = FormatTelemetryLine(DateTimeOffset.UtcNow, "CUSTOM_60", 1, 60, sSample, 65.2, -0.15);
             Assert(tr.EndsWith("\"firmwareMode\":3}", StringComparison.Ordinal), "Case 12a: transition JSON");
-            Assert(tl.EndsWith("\"firmwareMode\":3}", StringComparison.Ordinal), "Case 12b: telemetry JSON");
+            Assert(tl.EndsWith("\"firmwareMode\":3}", StringComparison.Ordinal) && tl.Contains("\"targetCpuPct\":60") && tl.Contains("\"cpuLoadPct\":"), "Case 12b: telemetry JSON");
 
-            Console.WriteLine("{\"selfTest\":\"PASS\",\"cases\":12}");
+            // 13. Warming slope (> 0.25 C/s) suppresses step-down even when EMA <= exitTempC
+            c = new StageController(cfg);
+            c.ForceStage(1, 0);
+            c.Step(Mk(62, 0, 55, 3, 60, 60), 26);
+            c.Step(Mk(63, 0, 55, 3, 60, 60), 27);
+            c.Step(Mk(64, 0, 55, 3, 60, 60), 28);
+            c.Step(Mk(65, 0, 55, 3, 60, 60), 29);
+            var warmExit = c.Step(Mk(66, 0, 55, 3, 60, 60), 30); // slope = +1.0 C/s, EMA <= 66
+            Assert(warmExit.Action == TriggerAction.None && warmExit.Reason == "steady_warming_exit_slope", "Case 13: warming exit slope suppressed");
+
+            // 14. Raw peak above exitTempC + exitMaxRawAboveOffsetC suppresses step-down even when EMA <= exitTempC
+            var rawGuardCfg = new FanConfig { WarmingSlopeExitSuppressCps = 10.0 };
+            var cRaw = new StageController(rawGuardCfg);
+            cRaw.ForceStage(1, 0);
+            cRaw.Step(Mk(60, 0, 55, 3, 60, 60), 26);
+            var rawExit = cRaw.Step(Mk(70, 0, 55, 3, 60, 60), 27); // EMA ~61.8 <= 66, raw 70 > 69
+            Assert(rawExit.Action == TriggerAction.None && rawExit.Reason == "steady_raw_above_exit", "Case 14: raw peak above exit suppressed");
+
+            Console.WriteLine("{\"selfTest\":\"PASS\",\"cases\":14}");
             return 0;
         }
 
