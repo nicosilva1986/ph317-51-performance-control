@@ -31,13 +31,13 @@ Max redujo la máxima 12 °C, redujo el promedio 10,5 °C y mejoró el throughpu
 
 ## Diseño
 
-- **Fan controller:** un único escritor privilegiado decide `AUTO` o `MAX` con carga por núcleo, temperatura, velocidad de subida e histéresis.
-- **Watchdog fail-closed:** verifica heartbeat, estado, integridad y ejecución; una falla lleva a `MAX`, nunca a un supuesto estado saludable.
+- **Controlador activo (`src/csharp/AcerFanTrigger`):** servicio Windows liviano en C# (`.NET Framework 4.x`) que implementa una curva graduada de 5 niveles (`AUTO` → `CUSTOM 60%` → `CUSTOM 70%` → `CUSTOM 80%` → `MAX 100%`) con EMA, guardas de pendiente térmica (subida y bajada), precarga baja del EC antes de volver a `AUTO` y telemetría rotativa (`telemetry.jsonl`). Ver [README](src/csharp/AcerFanTrigger/README.md) y [notas de mantenimiento/tuning](docs/thermal-maintenance-and-tuning.md).
+- **Controlador histórico / referencia (`src/powershell/fan`):** implementación previa en PowerShell con watchdog fail-closed y scripts de diagnóstico/despliegue transaccional. Se conserva como referencia e historial técnico.
 - **Native Turbo:** usa Turbo Boost/Speed Shift de Intel y un plan Windows reproducible. No manipula voltajes ni límites eléctricos en la primera fase.
 - **Driver hygiene:** preflight schema v3, seis scripts sellados, backups dobles, journal transaccional y rebind reversible sin `/force`. La recuperación nunca repite una eliminación ambigua. Los binarios de terceros no se publican.
 - **Evidence first:** toda afirmación de rendimiento debe enlazar una carga reproducible, datos térmicos y ausencia/presencia de WHEA.
 
-Ver [mapa](docs/map.md), [uso y pruebas](docs/usage.md), [arquitectura](docs/architecture.md), [superficie WMI](docs/wmi-surface.md), [inventario inicial](docs/hardware-and-driver-baseline.md), [plan Turbo nativo](docs/native-turbo-plan.md), [recuperación](docs/recovery-and-rollback.md), [roadmap de controles siguientes](docs/roadmap-next-controls.md), [experimento Custom %](docs/fan-curve-experiment.md) y [telemetría de límites](docs/limit-telemetry-proposal.md).
+Ver [mapa](docs/map.md), [uso y pruebas](docs/usage.md), [arquitectura](docs/architecture.md), [superficie WMI](docs/wmi-surface.md), [inventario inicial](docs/hardware-and-driver-baseline.md), [plan Turbo nativo](docs/native-turbo-plan.md), [recuperación](docs/recovery-and-rollback.md), [roadmap de controles siguientes](docs/roadmap-next-controls.md), [mantenimiento y tuning](docs/thermal-maintenance-and-tuning.md), [experimento Custom %](docs/fan-curve-experiment.md) y [telemetría de límites](docs/limit-telemetry-proposal.md).
 
 ## Seguridad
 

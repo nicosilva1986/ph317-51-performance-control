@@ -34,3 +34,10 @@ Compiles directly with the inbox Windows C# 5 compiler:
 
 - Custom `% → RPM` sweep & 32-day binary baseline: [`evidence/benchmarks/2026-12-29-custom-fan-curve-sweep.json`](../../../evidence/benchmarks/2026-12-29-custom-fan-curve-sweep.json)
 - 19.6 h multi-stage live field run: [`evidence/benchmarks/2026-12-30-multistage-19h-field-run.json`](../../../evidence/benchmarks/2026-12-30-multistage-19h-field-run.json)
+- Maintenance, power plan, and next tuning steps: [`docs/thermal-maintenance-and-tuning.md`](../../../docs/thermal-maintenance-and-tuning.md)
+
+## Telemetry analysis
+
+```powershell
+node src/csharp/AcerFanTrigger/analyze-telemetry.mjs --since 2026-12-30T13:35:00Z
+```
