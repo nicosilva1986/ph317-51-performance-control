@@ -1,0 +1,24 @@
+{
+  "pollSeconds": 1,
+  "emaTauSeconds": 5,
+  "slopeWindowSeconds": 8,
+  "coolingSlopeSuppressCps": -0.35,
+  "warmingSlopeExitSuppressCps": 0.25,
+  "exitMaxRawAboveOffsetC": 3,
+  "enterSamples": 3,
+  "exitSamples": 4,
+  "minHoldSeconds": 25,
+  "criticalTempC": 83,
+  "sensorFailLimit": 3,
+  "preloadPercentOnAuto": 50,
+  "sysWarmTempC": 63,
+  "sysWarmExitOffsetC": 2,
+  "telemetryActiveSeconds": 5,
+  "telemetryIdleSeconds": 30,
+  "stages": [
+    { "name": "CUSTOM_60", "mode": 3, "percent": 60, "enterTempC": 73, "exitTempC": 66, "enterSamples": 3 },
+    { "name": "CUSTOM_70", "mode": 3, "percent": 70, "enterTempC": 77, "exitTempC": 71, "enterSamples": 2 },
+    { "name": "CUSTOM_80", "mode": 3, "percent": 80, "enterTempC": 80, "exitTempC": 74, "enterSamples": 2 },
+    { "name": "MAX_100",   "mode": 2, "percent": 100, "enterTempC": 83, "exitTempC": 77, "enterSamples": 1 }
+  ]
+}

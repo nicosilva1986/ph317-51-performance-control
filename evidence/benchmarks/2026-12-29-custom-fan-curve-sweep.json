@@ -1,0 +1,105 @@
+{
+  "schema": "ph317-51-custom-fan-curve-sweep/v1",
+  "date": "2026-12-29",
+  "machine": "PH317-51",
+  "bios": "V1.22",
+  "cpu": "Intel Core i7-7700HQ",
+  "gpu": "NVIDIA GeForce GTX 1060",
+  "os": "Windows Build 26300",
+  "wmiClass": "root\\wmi:AcerGamingFunction",
+  "customBehaviorInputHex": "0x00C30009",
+  "autoBehaviorInputHex": "0x00410009",
+  "maxBehaviorInputHex": "0x00820009",
+  "settlePerStepSeconds": 9,
+  "baselineAuto": {
+    "modeDecoded": 1,
+    "cpuTempC": 66,
+    "gpuTempC": 0,
+    "sysTempC": 58,
+    "cpuRpm": 2941,
+    "gpuRpm": 2912
+  },
+  "points": [
+    {
+      "commandedPercentCpu": 50,
+      "commandedPercentGpu": 50,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 57, "gpuTempC": 0, "sysTempC": 57, "cpuRpm": 4477, "gpuRpm": 4918 },
+      "at9s": { "cpuTempC": 66, "gpuTempC": 0, "sysTempC": 58, "cpuRpm": 3750, "gpuRpm": 4285 },
+      "notes": "Transient spike at 4s caused by EC applying previous register value (75%) on AUTO->CUSTOM transition before settling"
+    },
+    {
+      "commandedPercentCpu": 60,
+      "commandedPercentGpu": 60,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 60, "gpuTempC": 0, "sysTempC": 59, "cpuRpm": 4411, "gpuRpm": 4347 },
+      "at9s": { "cpuTempC": 57, "gpuTempC": 0, "sysTempC": 57, "cpuRpm": 4411, "gpuRpm": 4411 }
+    },
+    {
+      "commandedPercentCpu": 65,
+      "commandedPercentGpu": 65,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 57, "gpuTempC": 0, "sysTempC": 56, "cpuRpm": 4687, "gpuRpm": 4687 },
+      "at9s": { "cpuTempC": 56, "gpuTempC": 0, "sysTempC": 56, "cpuRpm": 4761, "gpuRpm": 4687 }
+    },
+    {
+      "commandedPercentCpu": 70,
+      "commandedPercentGpu": 70,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 59, "gpuTempC": 0, "sysTempC": 58, "cpuRpm": 5000, "gpuRpm": 5000 },
+      "at9s": { "cpuTempC": 56, "gpuTempC": 0, "sysTempC": 58, "cpuRpm": 5000, "gpuRpm": 5000 }
+    },
+    {
+      "commandedPercentCpu": 75,
+      "commandedPercentGpu": 75,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 65, "gpuTempC": 0, "sysTempC": 60, "cpuRpm": 5357, "gpuRpm": 5357 },
+      "at9s": { "cpuTempC": 65, "gpuTempC": 0, "sysTempC": 60, "cpuRpm": 5357, "gpuRpm": 5263 }
+    },
+    {
+      "commandedPercentCpu": 80,
+      "commandedPercentGpu": 80,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 58, "gpuTempC": 0, "sysTempC": 59, "cpuRpm": 5660, "gpuRpm": 5555 },
+      "at9s": { "cpuTempC": 65, "gpuTempC": 0, "sysTempC": 60, "cpuRpm": 5660, "gpuRpm": 5555 }
+    },
+    {
+      "commandedPercentCpu": 85,
+      "commandedPercentGpu": 85,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 65, "gpuTempC": 0, "sysTempC": 58, "cpuRpm": 5882, "gpuRpm": 5882 },
+      "at9s": { "cpuTempC": 66, "gpuTempC": 56, "sysTempC": 59, "cpuRpm": 5882, "gpuRpm": 5882 }
+    },
+    {
+      "commandedPercentCpu": 90,
+      "commandedPercentGpu": 90,
+      "modeDecoded": 3,
+      "at4s": { "cpuTempC": 67, "gpuTempC": 57, "sysTempC": 58, "cpuRpm": 6122, "gpuRpm": 6122 },
+      "at9s": { "cpuTempC": 66, "gpuTempC": 0, "sysTempC": 58, "cpuRpm": 6122, "gpuRpm": 6122 },
+      "notes": "90% already reaches mechanical max (6122 RPM), matching MAX 100%"
+    }
+  ],
+  "binaryTriggerBaseline32Days": {
+    "windowUtc": "2026-11-27T10:28:01Z to 2026-12-29T17:38:36Z",
+    "policy": "AUTO <-> MAX 100% (on=75C, off=64C, critical=83C, enterSamples=2, pollSeconds=2, minHoldSeconds=20)",
+    "totalRecords": 1609,
+    "completedMaxCycles": 788,
+    "durationSecondsPercentiles": { "min": 20.4, "p25": 36.8, "p50": 75.8, "p75": 178.5, "p90": 503.4 },
+    "cyclesLe30s": 146,
+    "cyclesLe45s": 261,
+    "cyclesLe60s": 351,
+    "retriggerGapLe30s": 79,
+    "retriggerGapLe60s": 188,
+    "retriggerGapLe120s": 312,
+    "retriggerGapTotal": 700,
+    "cpuTempOnEnterPercentiles": { "p50": 75, "p75": 76, "p90": 77, "max": 82 },
+    "criticalTriggersGe83C": 0,
+    "cpuRpmBeforeMaxPercentiles": { "p25": 4000, "p50": 4109, "p75": 4285 },
+    "reassertEvents": 6
+  },
+  "keyFindings": [
+    "Mode 3 (0x00C30009) and SetGamingFanSpeed return status 0 and deliver smooth linear control between 60% (~4411 RPM) and 85% (~5882 RPM).",
+    "90% already saturates at 6122 RPM, identical to MAX 100%.",
+    "EC quirk: on AUTO->CUSTOM transition, the EC briefly applies the previously stored speed register before honoring the new SetGamingFanSpeed write; preloading a low speed (50%) before returning to AUTO prevents startup spikes."
+  ]
+}

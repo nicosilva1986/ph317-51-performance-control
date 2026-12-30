@@ -1,0 +1,65 @@
+{
+  "schema": "ph317-51-multistage-field-run/v1",
+  "windowUtc": "2026-12-29T17:55:11Z to 2026-12-30T13:30:37Z",
+  "durationHours": 19.6,
+  "machine": "PH317-51",
+  "bios": "V1.22",
+  "controller": "AcerFanTrigger (multi-stage C# service)",
+  "serviceFootprint": {
+    "workingSetMB": 24.9,
+    "cpuTimeSeconds": 50.2,
+    "avgCpuPercentApprox": 0.07
+  },
+  "totals": {
+    "transitions": 70,
+    "telemetrySamples": 4127,
+    "completedActiveCycles": 9,
+    "reassertEvents": 0,
+    "sensorFailSafeEvents": 0
+  },
+  "stateTransitionCounts": {
+    "AUTO": 10,
+    "CUSTOM_60": 16,
+    "CUSTOM_70": 12,
+    "CUSTOM_80": 18,
+    "MAX_100": 14
+  },
+  "reasonGroups": {
+    "service_started": 1,
+    "step_up_ema": 20,
+    "step_down_ema": 26,
+    "cooled_auto_ema": 9,
+    "critical_temp": 14
+  },
+  "approxMinutesByStage": {
+    "AUTO": 970.7,
+    "CUSTOM_60": 22.2,
+    "CUSTOM_70": 8.4,
+    "CUSTOM_80": 12.0,
+    "MAX_100": 160.8
+  },
+  "cycleStability": {
+    "minActiveCycleSeconds": 80.4,
+    "medianActiveCycleSeconds": 126.2,
+    "cyclesLe60s": 0,
+    "retriggerGapLe60s": 1,
+    "retriggerGapTotal": 8
+  },
+  "telemetryByStage": {
+    "AUTO":      { "n": 1902, "cpuC": { "min": 45, "avg": 49.7, "p95": 62, "max": 75 }, "cpuRpmAvg": 2272.9, "gpuActiveSamples": 32 },
+    "CUSTOM_60": { "n": 254,  "cpuC": { "min": 58, "avg": 70.6, "p95": 77, "max": 80 }, "cpuRpmAvg": 4468.3, "gpuActiveSamples": 39 },
+    "CUSTOM_70": { "n": 87,   "cpuC": { "min": 60, "avg": 74.7, "p95": 80, "max": 82 }, "cpuRpmAvg": 5090.7, "gpuActiveSamples": 25 },
+    "CUSTOM_80": { "n": 125,  "cpuC": { "min": 66, "avg": 76.6, "p95": 82, "max": 82 }, "cpuRpmAvg": 5708.4, "gpuActiveSamples": 34 },
+    "MAX_100":   { "n": 1759, "cpuC": { "min": 68, "avg": 91.6, "p95": 97, "max": 99 }, "cpuRpmAvg": 6122.0, "gpuActiveSamples": 1617 }
+  },
+  "ecPreloadSpikeCheck": {
+    "checkedTransitions": 5,
+    "firstTelemetryOffsetSeconds": 5.4,
+    "observedRpmRange": "4347-4477",
+    "spikeObserved": false
+  },
+  "followUpFixesApplied": [
+    "Added warmingSlopeExitSuppressCps (default 0.25 C/s) and exitMaxRawAboveOffsetC (default +3 C) to suppress premature step-down when EMA has cooled but raw peak or slope is rebounding.",
+    "Added targetCpuPct, targetGpuPct, and cpuLoadPct (via Win32 GetSystemTimes) to telemetry.jsonl."
+  ]
+}
